@@ -39,6 +39,10 @@ The e2e stack (`tests/e2e/`) runs both images of this project in front of a real
 - **F10** `tests/config-contract.sh` › no_default_lam_lang, no_default_ldap_server, no_default_ldap_domain, no_default_ldap_base_dn, no_default_ldap_users_dn, no_default_ldap_groups_dn, no_default_ldap_user, no_default_lam_configuration_database, no_default_lam_configuration_host, no_default_lam_configuration_port, no_default_lam_configuration_database_name, no_default_lam_configuration_user — the image presets none of the configuration variables, so only a value the operator sets is applied to an existing configuration.
 - **F11** `tests/config-contract.sh` › session_upload_progress_off, session_upload_progress_locked, fatal_error_backtraces_locked — `php-fpm -i` reports `session.upload_progress.enabled` Off, and `php-fpm -tt` shows the pool locking it and `fatal_error_backtraces` off.
 
+## Compose contract
+
+- **F12** `tests/compose-contract.sh` › docker-compose_ports_bind_address, readme_example_ports_bind_address, selftest_fixed_address_detected, docker-compose_rendered_every_address, docker-compose_renders_without_warning, docker-compose_rendered_bind_address, latest_is_the_current_nginx_build — every port published in `docker-compose.yml` and in the YAML example of the README starts with `${BIND_ADDRESS:+${BIND_ADDRESS:-}:}`, and a bare entry or one with a fixed default address is detected; `docker compose config` renders without a warning, and it renders no host address while `BIND_ADDRESS` is unset or empty and `192.0.2.10` on every port when it is set; the compose file names `mwaeckerlin/lam` without a tag, which the shared workflow publishes as `latest`, built from the same `nginx` stage as `mwaeckerlin/lam:nginx` (F9).
+
 ## Workflow contract
 
 - **F9** `tests/workflow-contract.sh` of `mwaeckerlin/scratch` — the reusable workflow selects exactly the images a repository publishes; this repository calls it from `.github/workflows/docker.yml`.

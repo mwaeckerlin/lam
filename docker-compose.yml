@@ -5,9 +5,19 @@ services:
       context: .
       target: nginx
     ports:
-      - 8080:8080
+      - "${BIND_ADDRESS:+${BIND_ADDRESS:-}:}8080:8080"
     networks:
       - frontend
+
+  # the image of lam-proxy published once more as mwaeckerlin/lam:latest, so
+  # that the tag no longer serves the PHP 5 image of 2019; no container is
+  # started from this service
+  lam-latest:
+    image: mwaeckerlin/lam
+    build:
+      context: .
+      target: nginx
+    scale: 0
 
   lam:
     image: mwaeckerlin/lam:php-fpm

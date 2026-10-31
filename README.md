@@ -7,7 +7,7 @@ The `Dockerfile` builds these images:
 1. `mwaeckerlin/lam:nginx` — [mwaeckerlin/nginx] with the static files of LAM, forwards every PHP request to the php-fpm container
 2. `mwaeckerlin/lam:php-fpm` — [mwaeckerlin/php-fpm] with LAM, the PHP module `gettext` LAM needs on top of the modules of the base, and the configuration volumes
 
-All features are listed in [FEATURES.md](FEATURES.md), all tests in [TESTS.md](TESTS.md), the changes in [CHANGELOG.md](CHANGELOG.md).
+All features are listed in [FEATURES.md](FEATURES.md), all tests in [TESTS.md](TESTS.md), the changes in [CHANGELOG.md](CHANGELOG.md); [ARCHITECTURE.md](ARCHITECTURE.md) describes the build, the runtime and the deployment.
 
 
 ## Usage
@@ -51,7 +51,7 @@ With the first request after every start, the image copies the files of the LAM 
 
 ### Ports
 
-The nginx container serves on port `8080`. The php-fpm container listens on port `9000` for the nginx container only; never publish it.
+The nginx container serves on port `8080`. The example and the development stack publish it on every address of the host, IPv4 and IPv6; `BIND_ADDRESS` limits it to one address, for example `127.0.0.1` for the own machine only, an IPv6 address in brackets such as `[::1]`. `0.0.0.0` opens IPv4 only. The php-fpm container listens on port `9000` for the nginx container only; never publish it.
 
 
 ### Example
@@ -61,7 +61,7 @@ services:
   lam-proxy:
     image: mwaeckerlin/lam:nginx
     ports:
-      - 8080:8080
+      - "${BIND_ADDRESS:+${BIND_ADDRESS:-}:}8080:8080"
     networks:
       - frontend
 
@@ -114,7 +114,7 @@ The php-fpm image reports itself healthy while php-fpm accepts connections on po
 
 The old `mwaeckerlin/lam` (last built 2018) ran LAM 4.4 of Ubuntu 14.04 with Apache and PHP 5 in one container. The new images run the latest LAM release on PHP 8.
 
-### What stays
+### Unchanged
 
 - the volumes `/etc/ldap-account-manager` and `/var/lib/ldap-account-manager`, with the same layout inside
 - the variables `CONFIG` and `DATA`, which name these two paths
@@ -123,9 +123,9 @@ The old `mwaeckerlin/lam` (last built 2018) ran LAM 4.4 of Ubuntu 14.04 with Apa
 - the health check with the same intervals
 - the logs go to the container log
 
-### What changes
+### Changes
 
-- two containers instead of one: `mwaeckerlin/lam:php-fpm` and `mwaeckerlin/lam:nginx`; the tag `latest` is no longer built
+- two containers instead of one: `mwaeckerlin/lam:php-fpm` and `mwaeckerlin/lam:nginx`; the tag `latest` is the same image as `mwaeckerlin/lam:nginx` and needs the php-fpm container beside it, so a single container started from `latest` no longer runs LAM on its own
 - the port is `8080` instead of `80`, on the nginx container
 - the container runs as `somebody` instead of root with Apache as `www-data`: hand the old volumes over with [mwaeckerlin/allow-write-access] before the first start
 - the PHP module `imap`, which the old image added for LAM's mailbox module, is gone: LAM changed its IMAP library in 7.1, and PHP 8.4 no longer contains the module
@@ -147,7 +147,7 @@ npm run build
 npm start
 ```
 
-Then open http://localhost:8080/. `npm test` runs the docs contract (every feature has a test), the image contract (both images headless), the module contract (php-fpm and the PHP CLI load every module LAM needs), the config contract (no password in the image, the volumes, the health check, session upload progress and fatal error backtraces locked off) and the end-to-end suite under `tests/e2e/`, which starts both images in front of a real OpenLDAP server and logs in through nginx and php-fpm, on fresh volumes, without a password, and on the volumes of an existing installation without and with variables set.
+Then open http://localhost:8080/. `npm test` runs the docs contract (every feature has a test), the compose contract (every published port takes its address from `BIND_ADDRESS`, on every address while it is unset, and `latest` is built from the nginx stage), the image contract (both images headless), the module contract (php-fpm and the PHP CLI load every module LAM needs), the config contract (no password in the image, the volumes, the health check, session upload progress and fatal error backtraces locked off) and the end-to-end suite under `tests/e2e/`, which starts both images in front of a real OpenLDAP server and logs in through nginx and php-fpm, on fresh volumes, without a password, and on the volumes of an existing installation without and with variables set.
 
 Every build downloads the latest LAM release from LAM's release page on GitHub. The PHP module `gettext` is compiled on the official `php:fpm-alpine` in a build stage of its own and copied into the base image, the way [mwaeckerlin/php-fpm] describes it for images built on it.
 

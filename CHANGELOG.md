@@ -1,5 +1,10 @@
 # Changelog
 
+- 2026-10-31 **1.7.5**
+    - Security: `mwaeckerlin/lam:latest` still served the PHP 5 image of 2019-06-25; it is now built again, as the same image as `mwaeckerlin/lam:nginx`, which needs the php-fpm container beside it
+    - `BIND_ADDRESS` limits the published port of the development stack and of the example to one address of the host; without it the port stays on every address, as before
+    - An architecture document describes the build, the runtime and the deployment of both images
+
 - 2026-10-22 **1.7.4**
     - The PHP image keeps session upload progress and fatal error backtraces off and locked, as the base image sets them against CVE-2026-109618 and CVE-2026-109619, and the test suite proves it in the image itself
 

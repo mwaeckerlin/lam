@@ -5,7 +5,7 @@
 The `Dockerfile` builds these images:
 
 1. `mwaeckerlin/lam:nginx` — [mwaeckerlin/nginx] with the static files of LAM, forwards every PHP request to the php-fpm container
-2. `mwaeckerlin/lam:php-fpm` — [mwaeckerlin/php-fpm] with LAM, the PHP module `gettext` LAM needs on top of the modules of the base, and the configuration volumes
+2. `mwaeckerlin/lam:php-fpm` — [mwaeckerlin/php-fpm] with LAM and the configuration volumes; the base carries the PHP module `gettext` LAM needs
 
 All features are listed in [FEATURES.md](FEATURES.md), all tests in [TESTS.md](TESTS.md), the changes in [CHANGELOG.md](CHANGELOG.md); [ARCHITECTURE.md](ARCHITECTURE.md) describes the build, the runtime and the deployment.
 
@@ -149,7 +149,7 @@ npm start
 
 Then open http://localhost:8080/. `npm test` runs the docs contract (every feature has a test), the compose contract (every published port takes its address from `BIND_ADDRESS`, on every address while it is unset, and `latest` is built from the nginx stage), the image contract (both images headless), the module contract (php-fpm and the PHP CLI load every module LAM needs), the config contract (no password in the image, the volumes, the health check, session upload progress and fatal error backtraces locked off) and the end-to-end suite under `tests/e2e/`, which starts both images in front of a real OpenLDAP server and logs in through nginx and php-fpm, on fresh volumes, without a password, and on the volumes of an existing installation without and with variables set.
 
-Every build downloads the latest LAM release from LAM's release page on GitHub. The PHP module `gettext` is compiled on the official `php:fpm-alpine` in a build stage of its own and copied into the base image, the way [mwaeckerlin/php-fpm] describes it for images built on it.
+Every build downloads the latest LAM release from LAM's release page on GitHub. The PHP module `gettext` comes with [mwaeckerlin/php-fpm], which carries it in its default set, so it always fits the PHP of the base.
 
 The images are built and published for amd64 and arm64 by the reusable workflow of [mwaeckerlin/scratch].
 

@@ -62,7 +62,7 @@ configured --> started : variable changed, container restarted
 ## 2. Architecture Constraints
 
 - The runtime base images come from the family: `mwaeckerlin/php-fpm` and `mwaeckerlin/nginx`, build stages on `mwaeckerlin/very-base`. They carry no shell, so the images have no start script.
-- No version is written into the `Dockerfile`: the release of the [directory front end](#directory-front-end) and the [extension installer](#extension-installer) are the latest ones at build time.
+- No version is written into the `Dockerfile`: the release of the [directory front end](#directory-front-end) is the latest one at build time.
 - Configuration comes from environment variables with defaults; no file has to be mounted or edited.
 - The paths `/etc/ldap-account-manager` and `/var/lib/ldap-account-manager` of the old image stay the volumes.
 - Releases 9.4 and later of the [directory front end](#directory-front-end) read their configuration only in the JSON format that 9.0 introduced.
@@ -115,7 +115,7 @@ operator --> php : environment variables
 - **Two images.** nginx delivers the static files and passes every request for a `.php` path to php-fpm; the nginx image carries every PHP file empty, because nginx only checks that the script exists (`Dockerfile:23-24`).
 - **Preparation inside PHP.** `lam.ini` sets `auto_prepend_file` to `preconfigure.php`, which restores the defaults, writes or updates the configuration and stores in APCu that it is done, so it works once per start of php-fpm.
 - **Variables only where they are set.** The image presets none of the configuration variables, so a variable that has a value was set by the operator, and only those overwrite the configuration in the volumes.
-- **One additional PHP module.** `gettext` is compiled in a stage on the [PHP distribution](#php-distribution) with the [extension installer](#extension-installer) and copied into the paths of `mwaeckerlin/php-fpm`, as its README describes.
+- **Every PHP module from the base.** `gettext`, which LAM needs, is part of the default set of `mwaeckerlin/php-fpm`, so it is always built on the same PHP as the base.
 
 ## 5. Building Block View
 
@@ -140,14 +140,10 @@ rectangle "mwaeckerlin" {
 rectangle "Source hosting" as hosting [[#source-hosting]] {
   artifact "release archive" as release
 }
-rectangle "PHP distribution" as distribution [[#php-distribution]] {
-  component "stage gettext" as gettext
-}
 base --> lam
 release --> lam : download of the latest release
 lam --> static : copy without config, sess, tmp, lib, help, locale, *.inc
 lam --> php : /root/ tree
-gettext --> php : gettext.so and its libraries
 phpbase --> php
 static --> nginx : /app
 nginxbase --> nginx
@@ -160,8 +156,7 @@ nginxbase --> nginx
 | --- | --- |
 | stage `lam` | downloads the latest release, moves `config`, `sess` and `tmp` to `/var/lib/ldap-account-manager.original`, links them from `/app` to the data volume, adds `preconfigure.php` and `lam.ini` |
 | stage `static` | the release without the configuration, sessions, temporary files, libraries, help, translations and `*.inc`, every `.php` file empty |
-| stage `gettext` | compiles the module `gettext` with the [extension installer](#extension-installer) and collects it with its libraries |
-| image `mwaeckerlin/lam:php-fpm` | the base `mwaeckerlin/php-fpm` with `gettext`, the release, the two volumes and the health check |
+| image `mwaeckerlin/lam:php-fpm` | the base `mwaeckerlin/php-fpm`, whose modules include `gettext`, with the release, the two volumes and the health check |
 | image `mwaeckerlin/lam:nginx` | the base `mwaeckerlin/nginx` with the static files in `/app`, `PHP_FPM_HOST=lam`, `SPA_FALLBACK=no` |
 
 ### 5.2 Preparation
@@ -285,7 +280,6 @@ Every failure of the preparation is a `PreconfigureException` with the cause; th
 ## 11. Risks and Technical Debt
 
 - **A new release changes its file layout.** The build stops when `VERSION`, `templates/login.php` or the two samples are missing (`Dockerfile:12`); a moved file that is not checked there shows in the end-to-end tests.
-- **`gettext` and the base disagree on PHP.** The module is compiled on the latest [PHP distribution](#php-distribution) at build time, the base `mwaeckerlin/php-fpm` is the one published last; `tests/module-contract.sh` loads the module in php-fpm and in the CLI and fails when they do not fit.
 - **Configuration of the old text format.** With a variable set, such a file answers 503; the README describes the conversion with release 9.3.
 - **Without APCu** the preparation runs on every request; `mwaeckerlin/php-fpm` carries APCu.
 
@@ -299,11 +293,9 @@ Every failure of the preparation is a `PreconfigureException` with the cause; th
 </thead>
 <tbody>
 <tr><td><a id="directory-front-end"></a>Directory front end</td><td>the web application these images run, LDAP Account Manager, downloaded from its releases at build time</td><td colspan="2">LDAP Account Manager project</td></tr>
-<tr><td><a id="source-hosting"></a>Source hosting</td><td>hosts the release archives, the extension installer and this repository</td><td colspan="2">GitHub, Inc.</td></tr>
+<tr><td><a id="source-hosting"></a>Source hosting</td><td>hosts the release archives and this repository</td><td colspan="2">GitHub, Inc.</td></tr>
 <tr><td><a id="ci-service"></a>CI service</td><td>builds, tests and publishes the images, GitHub Actions</td><td colspan="2">GitHub, Inc.</td></tr>
 <tr><td><a id="container-registry"></a>Container registry</td><td>serves the published images and the parent images, Docker Hub</td><td colspan="2">Docker, Inc.</td></tr>
-<tr><td><a id="php-distribution"></a>PHP distribution</td><td>the official image <code>php:fpm-alpine</code>, against which <code>gettext</code> is compiled</td><td colspan="2">Docker Official Images (docker-library), built from php.net</td></tr>
-<tr><td><a id="extension-installer"></a>Extension installer</td><td><code>install-php-extensions</code>, compiles a PHP module with the libraries it needs</td><td colspan="2">project mlocati/docker-php-extension-installer</td></tr>
 <tr><td><a id="ldap-directory"></a>LDAP directory</td><td>the directory the administrator manages, for example <code>mwaeckerlin/openldap</code></td><td colspan="2">chosen by the operator</td></tr>
 <tr><td><a id="reverse-proxy"></a>Reverse proxy</td><td>terminates TLS in front of <code>mwaeckerlin/lam:nginx</code></td><td colspan="2">chosen by the operator</td></tr>
 <tr><td><a id="configuration-database"></a>Configuration database</td><td>MySQL database that keeps the configuration with <code>LAM_CONFIGURATION_DATABASE=mysql</code></td><td colspan="2">chosen by the operator</td></tr>

@@ -1,5 +1,8 @@
 # Changelog
 
+- 2026-11-27 **1.7.6**
+    - The PHP module `gettext` comes from `mwaeckerlin/php-fpm`, which carries it in its default set; the build stage that compiled it on `php:fpm-alpine` is gone, because since `php:fpm-alpine` moved to PHP 8.6 on 2026-11-19 the module no longer fitted the PHP 8.5 of the base, the test failed and no image was published, so `mwaeckerlin/lam:nginx` stayed on nginx 1.30.6
+
 - 2026-10-31 **1.7.5**
     - Security: `mwaeckerlin/lam:latest` still served the PHP 5 image of 2019-06-25; it is now built again, as the same image as `mwaeckerlin/lam:nginx`, which needs the php-fpm container beside it
     - `BIND_ADDRESS` limits the published port of the development stack and of the example to one address of the host; without it the port stays on every address, as before

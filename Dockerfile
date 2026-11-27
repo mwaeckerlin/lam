@@ -23,24 +23,12 @@ RUN find /root/app -name '*.inc' -delete
 # nginx only checks that a script exists, php-fpm runs it
 RUN find /root/app -name '*.php' -exec sh -c 'for f; do : > "$f"; done' sh {} +
 
-FROM php:fpm-alpine AS gettext
-ADD --chmod=0755 https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions \
-    /usr/local/bin/install-php-extensions
-RUN install-php-extensions gettext
-RUN mkdir -p /root/gettext \
-    && tar cph \
-        "$(php-config --extension-dir)/gettext.so" \
-        /usr/local/etc/php/conf.d/docker-php-ext-gettext.ini \
-        $(ldd "$(php-config --extension-dir)/gettext.so" | sed -n 's,.* => \([^ ]*\) .*,\1,p') \
-    | tar xpC /root/gettext/
-
 FROM mwaeckerlin/php-fpm AS php-fpm
 ENV CONTAINERNAME="lam"
 ENV CONFIG="/etc/ldap-account-manager"
 ENV DATA="/var/lib/ldap-account-manager"
 ENV LAM_SKIP_PRECONFIGURE="false"
 ENV LAM_DISABLE_TLS_CHECK="false"
-COPY --from=gettext /root/gettext/ /
 COPY --from=lam /root/ /
 HEALTHCHECK --interval=60s --timeout=30s --start-period=600s --retries=3 \
     CMD ["/usr/bin/php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]

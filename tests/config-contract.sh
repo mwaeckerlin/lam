@@ -44,10 +44,11 @@ else
     done
 
     INFO=$(docker run --rm --pull=never "${IMAGE}" -i 2>&1)
-    if grep -Eq 'auto_prepend_file.*/usr/local/lib/lam/preconfigure\.php' <<< "${INFO}"; then
+    INFO_STATUS=$?
+    if [[ ${INFO_STATUS} -eq 0 ]] && grep -Eq 'auto_prepend_file.*/usr/local/lib/lam/preconfigure\.php' <<< "${INFO}"; then
         _pass "preconfigure_prepended"
     else
-        _fail "preconfigure_prepended" "$(grep 'auto_prepend_file' <<< "${INFO}" || echo 'setting not reported')"
+        _fail "preconfigure_prepended" "exit ${INFO_STATUS}: $(grep 'auto_prepend_file' <<< "${INFO}" || echo 'setting not reported')"
     fi
     if docker run --rm --pull=never --entrypoint /usr/bin/php "${IMAGE}" -l /usr/local/lib/lam/preconfigure.php > /dev/null 2>&1; then
         _pass "preconfigure_syntax"
@@ -56,21 +57,22 @@ else
     fi
 
     # CVE-2026-109618 and CVE-2026-109619, inherited from mwaeckerlin/php-fpm
-    if grep -Eiq 'session\.upload_progress\.enabled( => |</td><td class="v">)(Off|0)' <<< "${INFO}"; then
+    if [[ ${INFO_STATUS} -eq 0 ]] && grep -Eiq 'session\.upload_progress\.enabled( => |</td><td class="v">)(Off|0)' <<< "${INFO}"; then
         _pass "session_upload_progress_off"
     else
-        _fail "session_upload_progress_off" "$(grep -i 'session.upload_progress.enabled' <<< "${INFO}" || echo 'setting not reported')"
+        _fail "session_upload_progress_off" "exit ${INFO_STATUS}: $(grep -i 'session.upload_progress.enabled' <<< "${INFO}" || echo 'setting not reported')"
     fi
     CONFIG=$(docker run --rm --pull=never "${IMAGE}" -tt 2>&1)
-    if grep -Eq 'session\.upload_progress\.enabled\] = (off|no|0)' <<< "${CONFIG}"; then
+    CONFIG_STATUS=$?
+    if [[ ${CONFIG_STATUS} -eq 0 ]] && grep -Eq 'session\.upload_progress\.enabled\] = (off|no|0)' <<< "${CONFIG}"; then
         _pass "session_upload_progress_locked"
     else
-        _fail "session_upload_progress_locked" "the pool does not lock session.upload_progress.enabled off"
+        _fail "session_upload_progress_locked" "exit ${CONFIG_STATUS}: the pool does not lock session.upload_progress.enabled off"
     fi
-    if grep -Eq 'fatal_error_backtraces\] = (off|no|0)' <<< "${CONFIG}"; then
+    if [[ ${CONFIG_STATUS} -eq 0 ]] && grep -Eq 'fatal_error_backtraces\] = (off|no|0)' <<< "${CONFIG}"; then
         _pass "fatal_error_backtraces_locked"
     else
-        _fail "fatal_error_backtraces_locked" "the pool does not lock fatal_error_backtraces off"
+        _fail "fatal_error_backtraces_locked" "exit ${CONFIG_STATUS}: the pool does not lock fatal_error_backtraces off"
     fi
 
     HEALTH=$(docker image inspect --format '{{json .Config.Healthcheck.Test}}' "${IMAGE}")

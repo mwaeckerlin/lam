@@ -34,13 +34,18 @@ _image_exists() {
 }
 
 _no_interpreter() {
-    local image="$1" path="$2" name="$3"
+    local image="$1" path="$2" name="$3" status
     shift 3
-    if docker run --rm --pull=never --entrypoint "${path}" "${image}" "$@" > /dev/null 2>&1; then
-        _fail "${image}_no_${name}" "${path} exists — image is not headless"
-    else
-        _pass "${image}_no_${name}"
-    fi
+    docker run --rm --pull=never --entrypoint "${path}" "${image}" "$@" > /dev/null 2>&1
+    status=$?
+    # docker reports 127 when the program is not found; 126 can be a file that
+    # exists but cannot be run, and 125 is a failure of docker itself, so only
+    # 127 shows that the program is absent
+    case "${status}" in
+    0) _fail "${image}_no_${name}" "${path} exists — image is not headless" ;;
+    127) _pass "${image}_no_${name}" ;;
+    *) _fail "${image}_no_${name}" "docker run ended with status ${status}, so the absence of ${path} was not shown" ;;
+    esac
 }
 
 _not_root() {

@@ -1,4 +1,9 @@
-# Changelog
+- 2026-12-01 **1.7.7**
+    - `npm test` no longer builds the product image before its checks, which build their own private test image; the extra build resolved the parent images again and could build the whole image a second time in the pipeline
+    - Test cleanup also verifies ownership of idle volumes and networks. Resources without matching ownership are retained and make the test run fail.
+    - Test runners use private image tags and ownership-checked stacks, preserve foreign resources and report cleanup failures. Upgrade seeds and the test client use the user read from the image; helper images run without root.
+    - Interpreter absence is accepted only on Docker exit `127`; failed probes no longer pass the headless contract.
+    - The guide separates signing in, administration, upgrades and development, and clarifies which files are restored when automatic configuration is disabled.
 
 - 2026-11-27 **1.7.6**
     - The PHP module `gettext` comes from `mwaeckerlin/php-fpm`, which carries it in its default set; the build stage that compiled it on `php:fpm-alpine` is gone, because since `php:fpm-alpine` moved to PHP 8.6 on 2026-11-19 the module no longer fitted the PHP 8.5 of the base, the test failed and no image was published, so `mwaeckerlin/lam:nginx` stayed on nginx 1.30.6

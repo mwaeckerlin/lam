@@ -2,16 +2,23 @@
 # four times — configured from the environment on an empty volume, started
 # without LAM_PASSWORD, started on the volumes of an existing installation
 # without variables, and started on such volumes with variables set.
-name: lam-e2e
+# The project name comes from tests/run-e2e.sh (COMPOSE_PROJECT_NAME), one per
+# checkout. The machine queue attributes the containers to the run that started
+# them, and the runner removes only a stack whose containers carry its owner.
+x-labels: &labels
+  claude.machine-run: ${PACTA_LOCK_HOLDER_MACHINE:-}
+  lam.e2e-owner: ${E2E_OWNER:?run the stack through tests/run-e2e.sh}
 
 x-lam: &lam
-  image: mwaeckerlin/lam:php-fpm
+  labels: *labels
+  image: ${E2E_IMAGE_PHP_FPM:?run the stack through tests/run-e2e.sh}
   build:
     context: ../..
     target: php-fpm
 
 x-lam-proxy: &lam-proxy
-  image: mwaeckerlin/lam:nginx
+  labels: *labels
+  image: ${E2E_IMAGE_NGINX:?run the stack through tests/run-e2e.sh}
   build:
     context: ../..
     target: nginx
@@ -19,6 +26,7 @@ x-lam-proxy: &lam-proxy
 services:
 
   openldap:
+    labels: *labels
     build:
       context: openldap
 
@@ -57,7 +65,11 @@ services:
     depends_on:
       - openldap
 
+  # the seed and the test client run as the user and group of the image under
+  # test (E2E_USER, read from the image by tests/run-e2e.sh), who own the volumes
   upgrade-seed:
+    labels: *labels
+    user: "${E2E_USER:-}"
     build:
       context: .
     command: ["python", "seed_upgrade.py"]
@@ -87,6 +99,8 @@ services:
       - openldap
 
   reconfigure-seed:
+    labels: *labels
+    user: "${E2E_USER:-}"
     build:
       context: .
     command: ["python", "seed_upgrade.py"]
@@ -106,6 +120,8 @@ services:
       - reconfigure
 
   test-runner:
+    labels: *labels
+    user: "${E2E_USER:-}"
     build:
       context: .
     depends_on:
@@ -127,10 +143,22 @@ services:
       - reconfigure-data:/reconfigure-data:ro
     command: ["pytest", "-v", "--tb=short"]
 
+# the volumes and the default network carry the labels of the services, so the
+# runner can tell before the removal that they belong to this checkout
+networks:
+  default:
+    labels: *labels
+
 volumes:
   lam-config:
+    labels: *labels
   lam-data:
+    labels: *labels
   upgrade-config:
+    labels: *labels
   upgrade-data:
+    labels: *labels
   reconfigure-config:
+    labels: *labels
   reconfigure-data:
+    labels: *labels

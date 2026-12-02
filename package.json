@@ -1,6 +1,6 @@
 {
   "name": "@mwaeckerlin/lam",
-  "version": "1.7.6",
+  "version": "1.7.7",
   "scripts": {
     "build": "docker compose build",
     "build:doc": "plantuml -tsvg ARCHITECTURE.md",
@@ -9,11 +9,13 @@
     "start:dev": "docker compose up --build --force-recreate --remove-orphans",
     "stop": "docker compose down",
     "deploy": "docker compose push lam lam-proxy lam-latest",
-    "test": "npm run test:docs && npm run test:compose && npm run test:image && npm run test:config && npm run test:e2e",
+    "test": "npm run test:docs && npm run test:pipeline && npm run test:compose && npm run test:image && npm run test:config && npm run test:ownership && npm run test:e2e",
     "test:docs": "bash tests/docs-contract.sh",
+    "test:pipeline": "bash tests/pipeline-contract.sh",
     "test:compose": "bash tests/compose-contract.sh",
-    "test:image": "npm run build && bash tests/image-contract.sh mwaeckerlin/lam:php-fpm mwaeckerlin/lam:nginx",
-    "test:config": "bash tests/module-contract.sh mwaeckerlin/lam:php-fpm && bash tests/config-contract.sh mwaeckerlin/lam:php-fpm",
+    "test:image": "bash tests/images.sh run image-contract php-fpm nginx",
+    "test:config": "bash tests/images.sh run module-contract php-fpm && bash tests/images.sh run config-contract php-fpm",
+    "test:ownership": "bash tests/stack-ownership.sh",
     "test:e2e": "bash tests/run-e2e.sh"
   }
 }

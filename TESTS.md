@@ -45,4 +45,17 @@ The e2e stack (`tests/e2e/`) runs both images of this project in front of a real
 
 ## Workflow contract
 
+- **F9** `tests/pipeline-contract.sh` › test_reads_built_image — no npm script named `test` or `test:*`, no pre or post script and no script they call with `npm run` builds an image, so the test step of the pipeline tests the image of its build step (regression: `npm run build` inside `test:image` built the image a second time and resolved its parent images again).
 - **F9** `tests/workflow-contract.sh` of `mwaeckerlin/scratch` — the reusable workflow selects exactly the images a repository publishes; this repository calls it from `.github/workflows/docker.yml`.
+
+## Runner contracts
+
+These contracts check the test tools with synthetic Docker results; they do not replace the real image and E2E checks. Run them with `npm run test:ownership`.
+
+- `tests/stack-ownership.sh` checks the actual runner and cleanup helpers with a fake Docker command. Failed container, volume or network listings, foreign owners, missing owner labels and mixed ownership leave the stack untouched. The volume/network cases include stacks with no containers and a successful cleanup control for owned resources. A held lock prevents a second invocation from changing the stack.
+- `tests/stack-ownership.sh` checks that failed initial cleanup stops startup, successful cleanup preserves a successful result, failed final cleanup makes a successful run fail, and an existing failure keeps its exit status. Image lookup failure is distinct from a successful empty listing; cleanup removes only the test image tags it owns.
+- `tests/images.sh` builds private test tags derived from the checkout path, passes those tags to image, PHP-module and configuration contracts, and removes them after success or failure. The ownership suite checks the exact image arguments, failed lookup/removal, contract exit status and the lock held through the operation.
+- The ownership contract checks the final user of the Python client and LDAP fixture images, the user selected for both upgrade seeds and the test client, and the labels on the container used to read the image user. The seeds and client use the UID and GID read from the PHP image under test.
+- **F7** `tests/stack-ownership.sh` exercises Docker statuses `127`, `126`, `125` and `0` through the interpreter probes of `tests/image-contract.sh`. Only `127` proves absence; a runnable program or a failed probe fails the headless check.
+
+Run the full regression with `npm test`; individual groups have their own package.json scripts.
